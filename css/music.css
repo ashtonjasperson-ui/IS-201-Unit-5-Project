@@ -17,7 +17,7 @@ h2 { text-align: center; margin: 4rem 0 1.5rem; scroll-margin-top: 2rem; }
 li::marker { color: #ad5121; }
 ul { padding-left: 1.2rem; margin-top: .4rem; color: #364e63; font: 1rem/1.65 system-ui, sans-serif; }
 .intro img { width: 100%; max-height: 34rem; object-fit: contain; border-radius: 1rem; }
-.jump { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin-top: 2rem; }
+.jump { position: fixed; bottom: 4px; display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin-top: 2rem; }
 a { color: #125384; font-weight: 650; text-underline-offset: .25em; }
 a:hover { color: #994315; }
 .image, .tableau-container {
