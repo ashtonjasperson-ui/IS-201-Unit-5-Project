@@ -1,0 +1,13 @@
+.site-nav {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .5rem 1rem;
+    padding: 1.15rem max(5%, (100% - 68rem) / 2);
+    background: #0d2543;
+    border-bottom: 1px solid #ffffff24;
+    font: 650 clamp(.8rem, 2vw, .95rem)/1.5 system-ui, sans-serif;
+}
+.site-nav a { color: #fff; text-decoration: none; }
+.site-nav a:first-child::before { content: "\2190  "; color: #ffce80; }
+.site-nav a:hover, .site-nav a:focus-visible { color: #ffce80; }

@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cosmo's Championship Run</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100svh;
+            display: grid;
+            place-items: center;
+            padding: 0; grid-template-rows: auto 1fr; grid-template-columns: minmax(0, 1fr);
+            background: radial-gradient(ellipse at top, #193f76, #08162e 72%);
+            color: #f6fbff;
+            font-family: system-ui, sans-serif;
+        }
+
+        main {
+            width: min(94%, 68rem); margin: 2rem auto;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) clamp(18rem, 62svh, 28rem) minmax(0, 1fr);
+            gap: 1rem;
+            align-items: start;
+        }
+        .game { grid-column: 2; grid-row: 1; min-width: 0; }
+        .regular { grid-column: 1; grid-row: 1; }
+        .postseason { grid-column: 3; grid-row: 1; }
+        .matchups { background: #101f39; border-radius: .75rem; padding: .85rem; }
+        .matchups h2 { margin: 0; font-size: 1rem; }
+        .matchups ol { margin: 0; padding: 0; list-style: none; }
+        .matchups li {
+            display: flex;
+            justify-content: space-between;
+            gap: .4rem;
+            padding-top: .55rem;
+            font-size: .85rem;
+        }
+        .matchups strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .won { color: #86efac; }
+        .lost { color: #fda4af; }
+        @media (max-width: 58rem) {
+            main { max-width: 28rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .game { grid-column: 1 / -1; }
+            .regular { grid-column: 1; grid-row: 2; }
+            .postseason { grid-column: 2; grid-row: 2; }
+        }
+        h1 { margin: 0 0 .4rem; font-size: clamp(1.5rem, 5vw, 2.25rem); }
+        .scoreboard { display: flex; justify-content: space-between; margin: 0 0 .65rem; }
+        .playfield { position: relative; }
+        .game-message {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-content: center;
+            margin: 0;
+            padding: .5rem;
+            text-align: center;
+            pointer-events: none;
+            font: 1000 clamp(2rem, 8vw, 3.9rem)/.97 system-ui, sans-serif;
+            color: #fff;
+            text-shadow: 0 3px 0 #091a37, 0 0 12px #091a37, 0 0 4px #091a37;
+            white-space: pre-line;
+        }
+        .game-message[hidden] { display: none; }
+        .championship { color: #ffce52; }
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            border-radius: 1rem;
+            touch-action: manipulation;
+        }
+        .overlay {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-content: end center;
+            justify-items: center;
+            padding: 1rem;
+            border-radius: 1rem;
+            background: linear-gradient(transparent 52%, #08162e 96%);
+            text-align: center;
+        }
+        .overlay[hidden] { display: none; }
+        .overlay p { margin: 0 0 1rem; }
+        button {
+            border: 0;
+            border-radius: 2rem;
+            padding: .7rem 1.4rem;
+            background: #ffdc8c;
+            color: #17283e;
+            font: inherit;
+            font-weight: 750;
+            cursor: pointer;
+        }
+        .controls { margin: .7rem 0 0; color: #d4e3f0; font-size: .9rem; }
+        #result { min-height: 2.8em; margin: .65rem 0 0; color: #ffdc8c; }
+            .site-nav { width: 100%; }
+        .matchups { border: 1px solid #ffffff24; background: #0c203de6; }
+        .matchups h2 { color: #ffdc8c; margin-bottom: .6rem; }
+        .matchups li { padding: .55rem 0; border-top: 1px solid #ffffff18; }
+        h1 { text-align: center; letter-spacing: -.035em; line-height: 1.1; text-wrap: balance; }
+        .scoreboard { padding: .5rem .25rem; color: #d4e3f0; }
+        .scoreboard strong { color: #ffdc8c; }
+        .playfield { border-radius: 1rem; box-shadow: 0 16px 40px #0005; }
+        button:hover { background: #fff0c6; }
+        @media (max-width: 30rem) {
+            main { grid-template-columns: 1fr; }
+            .postseason { grid-column: 1; grid-row: 3; }
+        }
+    </style>
+    <link rel="stylesheet" href="css/navigation.css">
+</head>
+<body>
+    <nav class="site-nav" aria-label="Main">
+        <a href="index-bootstrappage.html">Interactive Resume</a>
+        <a href="music-fromscratchpage.html">Guitar Guide</a>
+    </nav>
+    <main>
+        <section class="game" aria-labelledby="title">
+        <h1 id="title">Cosmo's Championship Run</h1>
+        <p class="scoreboard"><span>Wins <strong id="score">0</strong>/17</span><span>Best <strong id="best">0</strong></span></p>
+        <div class="playfield">
+            <canvas id="game" width="360" height="480" aria-label="Cosmo flying through opponent gates in a football stadium"></canvas>
+            <div class="overlay" id="overlay">
+                <p id="status" role="status">Take Cosmo through BYU's 2026 schedule and a custom playoff run.</p>
+                <button id="start" type="button">Play</button>
+            </div>
+            <p class="game-message" id="score-flash" aria-hidden="true" hidden></p>
+            <p class="game-message championship" id="championship" hidden>NATIONAL<br>CHAMPS!</p>
+        </div>
+        <p id="result" aria-live="polite">Scores show BYU first.</p>
+        <p class="controls">Tap the field or press Space or ↑ to jump.</p>
+        </section>
+        <section class="matchups regular" aria-labelledby="regular-title">
+            <h2 id="regular-title">Regular Season</h2>
+            <ol id="regular-results" role="list"></ol>
+        </section>
+        <section class="matchups postseason" aria-labelledby="postseason-title">
+            <h2 id="postseason-title">Post-Season</h2>
+            <ol id="postseason-results" role="list"></ol>
+        </section>
+    </main>
+    <script>
+        const canvas = document.querySelector('#game');
+        const ctx = canvas.getContext('2d');
+        const scoreDisplay = document.querySelector('#score');
+        const bestDisplay = document.querySelector('#best');
+        const overlay = document.querySelector('#overlay');
+        const status = document.querySelector('#status');
+        const start = document.querySelector('#start');
+        const result = document.querySelector('#result');
+        const scoreFlash = document.querySelector('#score-flash');
+        const championship = document.querySelector('#championship');
+        const regularResults = document.querySelector('#regular-results');
+        const postseasonResults = document.querySelector('#postseason-results');
+        const { width, height } = canvas;
+        const cosmo = { x: 82, y: height / 2, radius: 16, velocity: 0 };
+        // Regular-season results: https://byucougars.com/sports/football/schedule
+        const teams = [
+            ['Utah Tech', 'UT', '#ba0c2f', [63, 7]],
+            ['Arizona', 'A', '#ab0520', [28, 17]],
+            ['Colorado State', 'RAM', '#1e4d2b', [41, 23]],
+            ['TCU', 'TCU', '#4d1979', [17, 10]],
+            ['Iowa State', 'I', '#a71930', [24, 10]],
+            ['Notre Dame', 'ND', '#0c2340', [28, 24]],
+            ['UCF', 'UCF', '#262322', [31, 39]],
+            ['Arizona State', 'ASU', '#8c1d40', [27, 20]],
+            ['Utah', 'U', '#b20838', [20, 28]],
+            ['Baylor', 'BU', '#154734', [28, 7]],
+            ['Kansas', 'KU', '#0051ba', [31, 29, '3OT']],
+            ['Cincinnati', 'C', '#c21030', [42, 10]],
+            ['Texas Tech', 'TT', '#b5121b', null, 'Big 12 Championship'],
+            ['Indiana', 'IU', '#990000', null, 'CFP First Round'],
+            ['Georgia', 'G', '#ba0c2f', null, 'CFP Quarterfinals'],
+            ['Texas', 'TEX', '#a54700', null, 'CFP Semifinals'],
+            ['Utah', 'U', '#b20838', null, 'National Championship']
+        ].map(([name, mark, color, actual, round]) => ({ name, mark, color, actual, round }));
+        const gap = 160;
+        const gateWidth = 110;
+        const gateSpacing = 252;
+        const gates = [];
+        let score = 0;
+        let best = 0;
+        let playing = false;
+        let crashed = false;
+        let nextTeam = 0;
+        let previousTime = 0;
+        let crowdTime = 0;
+        let audio;
+        let flashTimer;
+
+        function addGate(x) {
+            gates.push({ x, top: 104 + Math.random() * 106, team: teams[nextTeam++], passed: false });
+        }
+
+        function flap() {
+            if (!playing) {
+                if (window.AudioContext) {
+                    audio ??= new AudioContext();
+                    audio.resume().catch(() => {});
+                }
+                cosmo.y = height / 2;
+                crashed = false;
+                nextTeam = 0;
+                gates.length = 0;
+                addGate(width + 20);
+                score = 0;
+                scoreDisplay.textContent = score;
+                result.textContent = 'Scores show BYU first.';
+                regularResults.replaceChildren();
+                postseasonResults.replaceChildren();
+                clearTimeout(flashTimer);
+                scoreFlash.hidden = true;
+                championship.hidden = true;
+                overlay.hidden = true;
+                previousTime = performance.now();
+                playing = true;
+                requestAnimationFrame(frame);
+            }
+            cosmo.velocity = -285;
+        }
+
+        function simulatedScore(win) {
+            const losingScores = [10, 13, 14, 17, 20, 21, 24, 27, 28, 31, 34];
+            const margins = [3, 4, 6, 7, 7, 10, 13, 14, 17];
+            const loser = losingScores[Math.floor(Math.random() * losingScores.length)];
+            const winner = loser + margins[Math.floor(Math.random() * margins.length)];
+            return win ? [winner, loser] : [loser, winner];
+        }
+
+        function showResult(team, win) {
+            const official = win && team.actual && team.actual[0] > team.actual[1];
+            const [byu, opponent, overtime] = official ? team.actual : simulatedScore(win);
+            const points = `${byu}–${opponent}${overtime ? ` ${overtime}` : ''}`;
+            result.textContent = `BYU ${points} ${team.name}`;
+            const row = document.createElement('li');
+            const opponentName = document.createElement('span');
+            opponentName.textContent = team.name;
+            const scoreText = document.createElement('strong');
+            scoreText.textContent = points;
+            scoreText.className = win ? 'won' : 'lost';
+            scoreText.setAttribute('aria-label', `BYU ${win ? 'won' : 'lost'} ${points}`);
+            row.append(opponentName, scoreText);
+            (team.round ? postseasonResults : regularResults).append(row);
+
+            clearTimeout(flashTimer);
+            scoreFlash.textContent = `BYU\n${byu}–${opponent}`;
+            scoreFlash.hidden = false;
+            flashTimer = setTimeout(() => {
+                scoreFlash.hidden = true;
+                championship.hidden = score !== teams.length;
+            }, 1000);
+            return points;
+        }
+
+        function boo() {
+            if (audio?.state !== 'running') return;
+            const now = audio.currentTime;
+            const voice = audio.createBiquadFilter();
+            voice.type = 'lowpass';
+            voice.frequency.value = 470;
+            const volume = audio.createGain();
+            volume.gain.setValueAtTime(0.001, now);
+            volume.gain.exponentialRampToValueAtTime(0.1, now + 0.18);
+            volume.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+            voice.connect(volume).connect(audio.destination);
+            for (const pitch of [92, 108, 129, 153, 175]) {
+                const fan = audio.createOscillator();
+                fan.type = 'sawtooth';
+                fan.frequency.setValueAtTime(pitch, now);
+                fan.frequency.exponentialRampToValueAtTime(pitch * 0.73, now + 1.1);
+                fan.connect(voice);
+                fan.start(now);
+                fan.stop(now + 1.1);
+            }
+        }
+
+        function endGame(team) {
+            playing = false;
+            crashed = Boolean(team);
+            if (crashed) {
+                showResult(team, false);
+                boo();
+            }
+            status.textContent = crashed ? `Boooo! ${team.name} ends the run.` : 'National champions! All 17 matchups cleared.';
+            start.textContent = 'Play again';
+            overlay.hidden = false;
+            start.focus();
+        }
+
+        function update(seconds) {
+            cosmo.velocity += 850 * seconds;
+            cosmo.y += cosmo.velocity * seconds;
+            if (cosmo.y - cosmo.radius <= 0 || cosmo.y + cosmo.radius >= height) {
+                cosmo.y = Math.max(cosmo.radius, Math.min(height - cosmo.radius, cosmo.y));
+                endGame(teams[score]);
+                return;
+            }
+
+            for (const gate of gates) {
+                gate.x -= 136 * seconds;
+                const right = gate.x + gateWidth;
+                const overlaps = cosmo.x + cosmo.radius > gate.x && cosmo.x - cosmo.radius < right;
+                if (overlaps && (cosmo.y - cosmo.radius < gate.top || cosmo.y + cosmo.radius > gate.top + gap)) {
+                    endGame(gate.team);
+                    return;
+                }
+                if (!gate.passed && right < cosmo.x - cosmo.radius) {
+                    gate.passed = true;
+                    gate.points = showResult(gate.team, true);
+                    scoreDisplay.textContent = ++score;
+                    best = Math.max(score, best);
+                    bestDisplay.textContent = best;
+                    if (score === teams.length) {
+                        endGame();
+                        return;
+                    }
+                }
+            }
+
+            const last = gates[gates.length - 1];
+            if (nextTeam < teams.length && last.x <= width - gateSpacing) addGate(last.x + gateSpacing);
+            if (gates[0].x + gateWidth < 0) gates.shift();
+        }
+
+        const sky = ctx.createLinearGradient(0, 0, 0, height);
+        sky.addColorStop(0, '#10294f');
+        sky.addColorStop(1, '#577ba3');
+        const fanColors = ['#719ce4', '#1971d4', '#eaf5ff', '#294c8e'];
+        const fans = Array.from({ length: 126 }, (_, index) => ({
+            x: (index % 21) * 18 + Math.random() * 7,
+            y: 228 + Math.floor(index / 21) * 36 + Math.random() * 8,
+            phase: Math.random() * Math.PI * 2,
+            color: fanColors[index % fanColors.length]
+        }));
+
+        function ellipse(x, y, rx, ry, color) {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawStadium() {
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, width, height);
+            ctx.fillStyle = '#173451';
+            ctx.fillRect(0, 218, width, 216);
+            ctx.fillStyle = '#31546c';
+            for (let y = 249; y < 433; y += 36) ctx.fillRect(0, y, width, 3);
+            for (const { x, y, phase, color } of fans) {
+                const jump = Math.max(0, Math.sin(crowdTime * 7 + phase)) * 10;
+                const head = y - jump;
+                ellipse(x, head, 3, 3, '#a9bbd0');
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(x - 7, head + 2);
+                ctx.lineTo(x, head + 8);
+                ctx.lineTo(x + 7, head + 2);
+                ctx.stroke();
+                ctx.fillStyle = color;
+                ctx.fillRect(x - 4, head + 5, 8, 10);
+            }
+            ctx.fillStyle = '#1d594c';
+            ctx.fillRect(0, 434, width, 46);
+            ctx.fillStyle = '#a9d0bc';
+            ctx.fillRect(0, 445, width, 2);
+        }
+
+        function label(text, x, y, size, maxWidth, color = '#fff') {
+            ctx.font = `bold ${size}px system-ui, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = color;
+            ctx.fillText(text, x, y, maxWidth);
+        }
+
+        function drawGates() {
+            for (const { x, top, team, passed, points } of gates) {
+                const center = x + gateWidth / 2;
+                ctx.fillStyle = team.color;
+                ctx.fillRect(x, 0, gateWidth, top);
+                ctx.fillRect(x, top + gap, gateWidth, height - top - gap);
+                ctx.fillStyle = '#ffffff80';
+                ctx.fillRect(x, top - 4, gateWidth, 4);
+                ctx.fillRect(x, top + gap, gateWidth, 4);
+                ellipse(center, top - 63, 25, 21, '#ffffff');
+                label(passed ? '😢' : team.mark, center, top - 63, 22, 42, team.color);
+                label(team.name, center, top - 27, 13, gateWidth - 8);
+                if (team.round) label(team.round, center, top - 11, 9, gateWidth - 8);
+                if (passed) label(`BYU ${points}`, center, top + gap + 22, 14, gateWidth - 8);
+            }
+        }
+
+        function drawCosmo() {
+            ctx.save();
+            ctx.translate(cosmo.x, cosmo.y);
+            if (playing) ctx.rotate(Math.max(-0.25, Math.min(0.4, cosmo.velocity / 950)));
+            ellipse(0, 11, 13, 8, '#1658ad');
+            for (const x of [-10, 10]) {
+                ellipse(x, -10, 5, 5, '#ba8654');
+                ellipse(x, -10, 2.5, 2.5, '#ecc193');
+            }
+            ellipse(0, -2, 13, 11, '#d8aa70');
+            ellipse(0, 3, 9, 6, '#fff0d0');
+            ellipse(0, 0, 3, 2, '#322521');
+            for (const x of [-5, 5]) {
+                ellipse(x, -4, 1.7, crashed ? 0.8 : 2, '#17283e');
+                if (crashed) ellipse(x * 1.45, 1, 1.6, 3.1, '#408aff');
+            }
+            ctx.strokeStyle = '#322521';
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(-4, crashed ? 6 : 3);
+            ctx.quadraticCurveTo(0, crashed ? 1 : 8, 4, crashed ? 6 : 3);
+            ctx.stroke();
+            label('Y', 0, 14, 8, 10);
+            ctx.restore();
+        }
+
+        function draw() {
+            drawStadium();
+            drawGates();
+            drawCosmo();
+        }
+
+        function frame(time) {
+            const seconds = Math.max(0, Math.min((time - previousTime) / 1000, 0.033));
+            previousTime = time;
+            crowdTime += seconds;
+            update(seconds);
+            draw();
+            if (playing) requestAnimationFrame(frame);
+        }
+
+        start.addEventListener('click', flap);
+        canvas.addEventListener('pointerdown', event => {
+            if (event.isPrimary && event.button === 0) flap();
+        });
+        window.addEventListener('keydown', event => {
+            if (event.code !== 'Space' && event.code !== 'ArrowUp') return;
+            if (event.code === 'Space' && event.target === start) return;
+            event.preventDefault();
+            if (!event.repeat) flap();
+        });
+        draw();
+    </script>
+</body>
+</html>
